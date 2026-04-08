@@ -440,6 +440,34 @@ public class PermissionInvocation
 public delegate Task<PermissionRequestResult> PermissionRequestHandler(PermissionRequest request, PermissionInvocation invocation);
 
 // ============================================================================
+// MCP OAuth Handler Types
+// ============================================================================
+
+/// <summary>
+/// Handler for MCP OAuth authentication requests.
+/// Called when an MCP server requires OAuth authentication.
+/// The handler should perform the OAuth flow and return the result.
+/// </summary>
+/// <param name="oauthRequest">The OAuth request data containing server info and request ID.</param>
+/// <param name="cancellationToken">Cancellation token for the operation.</param>
+/// <returns>A task that resolves with the OAuth result to send back to the CLI.</returns>
+public delegate Task<McpOAuthResult> McpOAuthRequestHandler(
+    McpOauthRequiredData oauthRequest, CancellationToken cancellationToken);
+
+/// <summary>
+/// Result of an MCP OAuth authentication flow.
+/// This result is passed back to the CLI via the <c>session.respondToMcpOAuth</c> RPC method.
+/// </summary>
+public class McpOAuthResult
+{
+    /// <summary>
+    /// The kind of result: <c>"completed"</c> on success, <c>"failed"</c> on failure.
+    /// </summary>
+    [JsonPropertyName("kind")]
+    public string Kind { get; set; } = string.Empty;
+}
+
+// ============================================================================
 // User Input Handler Types
 // ============================================================================
 
@@ -1581,6 +1609,7 @@ public class SessionConfig
         Model = other.Model;
         OnElicitationRequest = other.OnElicitationRequest;
         OnEvent = other.OnEvent;
+        OnMcpOAuthRequest = other.OnMcpOAuthRequest;
         OnPermissionRequest = other.OnPermissionRequest;
         OnUserInputRequest = other.OnUserInputRequest;
         Provider = other.Provider;
@@ -1648,6 +1677,12 @@ public class SessionConfig
     /// When provided, the server will call this handler to request permission for operations.
     /// </summary>
     public PermissionRequestHandler? OnPermissionRequest { get; set; }
+
+    /// <summary>
+    /// Handler for MCP OAuth authentication requests from the server.
+    /// When provided, the server will call this handler when an MCP server requires OAuth.
+    /// </summary>
+    public McpOAuthRequestHandler? OnMcpOAuthRequest { get; set; }
 
     /// <summary>
     /// Handler for user input requests from the agent.
@@ -1782,6 +1817,7 @@ public class ResumeSessionConfig
         Model = other.Model;
         OnElicitationRequest = other.OnElicitationRequest;
         OnEvent = other.OnEvent;
+        OnMcpOAuthRequest = other.OnMcpOAuthRequest;
         OnPermissionRequest = other.OnPermissionRequest;
         OnUserInputRequest = other.OnUserInputRequest;
         Provider = other.Provider;
@@ -1842,6 +1878,12 @@ public class ResumeSessionConfig
     /// When provided, the server will call this handler to request permission for operations.
     /// </summary>
     public PermissionRequestHandler? OnPermissionRequest { get; set; }
+
+    /// <summary>
+    /// Handler for MCP OAuth authentication requests from the server.
+    /// When provided, the server will call this handler when an MCP server requires OAuth.
+    /// </summary>
+    public McpOAuthRequestHandler? OnMcpOAuthRequest { get; set; }
 
     /// <summary>
     /// Handler for user input requests from the agent.

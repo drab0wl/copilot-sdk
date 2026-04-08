@@ -1128,6 +1128,30 @@ internal class SessionPermissionsHandlePendingPermissionRequestRequest
     public object Result { get; set; } = null!;
 }
 
+/// <summary>RPC data type for SessionRespondToMcpOAuth operations.</summary>
+public class SessionRespondToMcpOAuthResult
+{
+    /// <summary>Whether the MCP OAuth response was handled successfully.</summary>
+    [JsonPropertyName("success")]
+    public bool Success { get; set; }
+}
+
+/// <summary>RPC data type for SessionRespondToMcpOAuth operations.</summary>
+internal class SessionRespondToMcpOAuthRequest
+{
+    /// <summary>Target session identifier.</summary>
+    [JsonPropertyName("sessionId")]
+    public string SessionId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the <c>requestId</c> value.</summary>
+    [JsonPropertyName("requestId")]
+    public string RequestId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the <c>result</c> value.</summary>
+    [JsonPropertyName("result")]
+    public object Result { get; set; } = null!;
+}
+
 /// <summary>RPC data type for SessionShellExec operations.</summary>
 public class SessionShellExecResult
 {
@@ -1514,6 +1538,13 @@ public class SessionRpc
     {
         var request = new SessionLogRequest { SessionId = _sessionId, Message = message, Level = level, Ephemeral = ephemeral, Url = url };
         return await CopilotClient.InvokeRpcAsync<SessionLogResult>(_rpc, "session.log", [request], cancellationToken);
+    }
+
+    /// <summary>Calls "session.respondToMcpOAuth".</summary>
+    public async Task<SessionRespondToMcpOAuthResult> RespondToMcpOAuthAsync(string requestId, object result, CancellationToken cancellationToken = default)
+    {
+        var request = new SessionRespondToMcpOAuthRequest { SessionId = _sessionId, RequestId = requestId, Result = result };
+        return await CopilotClient.InvokeRpcAsync<SessionRespondToMcpOAuthResult>(_rpc, "session.respondToMcpOAuth", [request], cancellationToken);
     }
 }
 

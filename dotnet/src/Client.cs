@@ -458,6 +458,7 @@ public sealed partial class CopilotClient : IDisposable, IAsyncDisposable
         session.RegisterPermissionHandler(config.OnPermissionRequest);
         session.RegisterCommands(config.Commands);
         session.RegisterElicitationHandler(config.OnElicitationRequest);
+        session.RegisterMcpOAuthHandler(config.OnMcpOAuthRequest);
         if (config.OnUserInputRequest != null)
         {
             session.RegisterUserInputHandler(config.OnUserInputRequest);
@@ -577,6 +578,7 @@ public sealed partial class CopilotClient : IDisposable, IAsyncDisposable
         session.RegisterPermissionHandler(config.OnPermissionRequest);
         session.RegisterCommands(config.Commands);
         session.RegisterElicitationHandler(config.OnElicitationRequest);
+        session.RegisterMcpOAuthHandler(config.OnMcpOAuthRequest);
         if (config.OnUserInputRequest != null)
         {
             session.RegisterUserInputHandler(config.OnUserInputRequest);

@@ -63,6 +63,7 @@ public sealed partial class CopilotSession : IAsyncDisposable
     private volatile PermissionRequestHandler? _permissionHandler;
     private volatile UserInputHandler? _userInputHandler;
     private volatile ElicitationHandler? _elicitationHandler;
+    private volatile McpOAuthRequestHandler? _mcpOAuthHandler;
     private ImmutableArray<SessionEventHandler> _eventHandlers = ImmutableArray<SessionEventHandler>.Empty;
 
     private SessionHooks? _hooks;
@@ -509,6 +510,20 @@ public sealed partial class CopilotSession : IAsyncDisposable
                         break;
                     }
 
+                case McpOauthRequiredEvent oauthEvent:
+                    {
+                        var data = oauthEvent.Data;
+                        if (string.IsNullOrEmpty(data.RequestId))
+                            return;
+
+                        var handler = _mcpOAuthHandler;
+                        if (handler is null)
+                            return; // This client doesn't handle MCP OAuth; another client will.
+
+                        await ExecuteMcpOAuthAndRespondAsync(data.RequestId, data, handler);
+                        break;
+                    }
+
                 case CapabilitiesChangedEvent capEvent:
                     {
                         var data = capEvent.Data;
@@ -633,6 +648,34 @@ public sealed partial class CopilotSession : IAsyncDisposable
     }
 
     /// <summary>
+    /// Executes an MCP OAuth handler and sends the result back via the RespondToMcpOAuth RPC.
+    /// </summary>
+    private async Task ExecuteMcpOAuthAndRespondAsync(string requestId, McpOauthRequiredData oauthRequest, McpOAuthRequestHandler handler)
+    {
+        try
+        {
+            var result = await handler(oauthRequest, CancellationToken.None);
+            await Rpc.RespondToMcpOAuthAsync(requestId, result);
+        }
+        catch (Exception)
+        {
+            try
+            {
+                // Send failure response so the CLI doesn't hang waiting
+                await Rpc.RespondToMcpOAuthAsync(requestId, new McpOAuthResult { Kind = "failed" });
+            }
+            catch (IOException)
+            {
+                // Connection lost or RPC error — nothing we can do
+            }
+            catch (ObjectDisposedException)
+            {
+                // Connection already disposed — nothing we can do
+            }
+        }
+    }
+
+    /// <summary>
     /// Registers a handler for user input requests from the agent.
     /// </summary>
     /// <param name="handler">The handler to invoke when user input is requested.</param>
@@ -662,6 +705,15 @@ public sealed partial class CopilotSession : IAsyncDisposable
     internal void RegisterElicitationHandler(ElicitationHandler? handler)
     {
         _elicitationHandler = handler;
+    }
+
+    /// <summary>
+    /// Registers a handler for MCP OAuth authentication requests.
+    /// </summary>
+    /// <param name="handler">The handler to invoke when an MCP server requires OAuth.</param>
+    internal void RegisterMcpOAuthHandler(McpOAuthRequestHandler? handler)
+    {
+        _mcpOAuthHandler = handler;
     }
 
     /// <summary>
@@ -1210,6 +1262,7 @@ public sealed partial class CopilotSession : IAsyncDisposable
 
         _permissionHandler = null;
         _elicitationHandler = null;
+        _mcpOAuthHandler = null;
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Unhandled exception in broadcast event handler")]
